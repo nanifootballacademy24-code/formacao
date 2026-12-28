@@ -1,6 +1,6 @@
 // Conteúdo da formação. Fonte: Documento Orientador Técnico 2026/2027 (as páginas indicadas são as do manual).
 const MODULOS=[
- ['A academia','A academia e o treinador','Missão, valores e o que a NANI FA espera de si.',50,88],
+ ['A academia','A academia e o treinador','Missão, valores e o que a NANI FA espera de si.',50,84],
  ['O atleta','Conhecer o atleta','Como são os atletas de cada escalão e como ensinar cada idade.',18,64],
  ['A técnica','Ensinar e avaliar a técnica','Componentes críticas, plano anual e subida de escalão.',50,68],
  ['Modelo de jogo','O modelo de jogo','Sistemas táticos, momentos do jogo e indicadores de pressão.',82,64],
