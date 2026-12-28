@@ -17,9 +17,11 @@ const passa=m=>Math.ceil(TESTES[m].length*.8),feito=m=>!!S.ent[m],aprov=m=>feito
 const opts=(o,s)=>o.map(([v,t])=>`<option value="${v}"${v==s?' selected':''}>${t}</option>`).join('');
 const eOpts=(s,f=()=>1)=>opts(Object.entries(ESCALOES).filter(([,e])=>f(e)).map(([k,e])=>[k,e.n]),s);
 
+// As notas e as correções só aparecem depois de entregues os nove testes
+const fim=()=>total()==N;
 function home(){
  $('equipa').querySelectorAll('a').forEach(a=>a.remove());
- $('equipa').insertAdjacentHTML('beforeend',MODULOS.map(([c,,,x,y],m)=>`<a href="#modulo-${m+1}" class="${feito(m)?'ok':''}" style="left:${x}%;top:${y}%"><b>${m+1}</b>${c}${feito(m)?'<br>'+S.best[m]+' de '+TESTES[m].length:''}</a>`).join(''));
+ $('equipa').insertAdjacentHTML('beforeend',MODULOS.map(([c,,,x,y],m)=>`<a href="#modulo-${m+1}" class="${feito(m)?'ok':''}" style="left:${x}%;top:${y}%"><b>${m+1}</b>${c}${feito(m)?'<br>'+(fim()?S.best[m]+' de '+TESTES[m].length:'entregue'):''}</a>`).join(''));
  const n=total(),p=MODULOS.findIndex((_,m)=>!feito(m));
  $('barra').style.width=n/N*100+'%';$('estado').textContent=n+' de '+N+' módulos concluídos';$('topo').textContent=n+' de '+N+' concluídos';
  $('seguir').textContent=n==N?'Ver comprovativo':n||Object.keys(S.r).length?'Continuar no módulo '+(p+1):'Começar';$('seguir').href=n==N?'#conclusao':'#modulo-'+(p+1);
@@ -27,13 +29,14 @@ function home(){
 
 // Ordem das opções: fixa em cada tentativa, diferente na seguinte
 function ordem(m,q,n){const a=[...Array(n).keys()];let h=(m+1)*7919+(q+1)*104729+(S.t[m]||0)*1299709;for(let i=n-1;i>0;i--){h=(h*1103515245+12345)%2147483648;const j=Math.floor(h/65536)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-function pergunta(m,q){const [t,o,e]=TESTES[m][q],r=(S.r[m]||{})[q],d=feito(m);
- return `<fieldset class="q" id="q${q}"><legend>${q+1}. ${t}</legend>${ordem(m,q,o.length).map(i=>`<button data-q="${q}" data-o="${i}" aria-pressed="${i===r}"${d?' disabled':''} class="${d?(i==0?'r':i===r?'x':''):i===r?'s':''}">${o[i]}</button>`).join('')}${d?`<p>${r===0?'<b>Certo.</b> ':'<b class="n">Errado.</b> '}${e}</p>`:''}</fieldset>`}
+function pergunta(m,q){const [t,o,e]=TESTES[m][q],r=(S.r[m]||{})[q],d=feito(m),v=d&&fim();
+ return `<fieldset class="q" id="q${q}"><legend>${q+1}. ${t}</legend>${ordem(m,q,o.length).map(i=>`<button data-q="${q}" data-o="${i}" aria-pressed="${i===r}"${d?' disabled':''} class="${v?(i==0?'r':i===r?'x':''):i===r?'s':''}">${o[i]}</button>`).join('')}${v?`<p>${r===0?'<b>Certo.</b> ':'<b class="n">Errado.</b> '}${e}</p>`:''}</fieldset>`}
 function resultado(m){const n=TESTES[m].length,k=Object.keys(S.r[m]||{}).length;
  if(!feito(m)&&API&&!dentro)return '<p>Para fazer o teste, entre primeiro com o seu nome e email.</p><div class="acts"><a class="btn" href="#inicio">Entrar</a></div>';
  if(!feito(m))return `<p>${k} de ${n} respondidas. Depois de entregar, não pode alterar nem repetir.</p><div class="acts"><button class="btn" id="entregar"${k<n?' disabled':''}>Entregar teste</button></div><p id="aviso" role="alert"></p>`;
  const p=MODULOS.findIndex((_,x)=>!feito(x)),prox=p<0?'<a class="btn" href="#conclusao">Ver comprovativo</a>':`<a class="btn" href="#modulo-${p+1}">Seguir para o módulo ${p+1}</a>`;
- return `<h3 id="nota" tabindex="-1">${S.best[m]} de ${n} certas. ${aprov(m)?'Aprovado neste módulo.':'Abaixo dos 80% pedidos.'}</h3>${aprov(m)?'':'<p>Reveja as explicações acima. O resultado fica registado no comprovativo.</p>'}${API?'<p>O resultado foi registado e enviado à coordenação.</p>':''}<div class="acts">${prox}</div>`}
+ if(!fim())return `<h3 id="nota" tabindex="-1">Teste entregue.</h3><p>Só vê os resultados e as correções depois de entregar os nove testes.</p><div class="acts">${prox}</div>`;
+ return `<h3 id="nota" tabindex="-1">${S.best[m]} de ${n} certas. ${aprov(m)?'Aprovado neste módulo.':'Abaixo dos 80% pedidos.'}</h3>${aprov(m)?'':'<p>Reveja as explicações acima. O resultado fica registado no comprovativo.</p>'}${API?'<p>Os resultados foram enviados à coordenação.</p>':''}<div class="acts">${prox}</div>`}
 let atual=-1;
 function teste(m){$('teste-w').innerHTML=`<div><h2>${m==8?'O que faria?':'Teste do módulo'}</h2>${feito(m)?'<p>Teste entregue.</p>':'<p style="margin-top:8px"><b>Só há uma tentativa.</b> Escolha uma resposta em cada pergunta. Pode mudá-la até entregar.</p>'}</div>`+TESTES[m].map((_,q)=>pergunta(m,q)).join('')+`<div class="res" id="res" aria-live="polite">${resultado(m)}</div>`}
 $('teste').addEventListener('click',async ev=>{const b=ev.target.closest('button'),m=atual;if(!b||feito(m))return;
@@ -52,7 +55,7 @@ function conclusao(){const n=total(),nome=S.nome.trim()||'(falta indicar o nome)
  const ab=MODULOS.map((_,m)=>m).filter(m=>feito(m)&&!aprov(m)).map(m=>m+1),cert=MODULOS.reduce((s,_,m)=>s+(feito(m)?S.best[m]:0),0),tot=TESTES.flat().length;
  $('c-estado').textContent=n==N?'Fez os nove testes.':'Faltam '+(N-n)+' módulos para concluir.';
  $('c-nome').textContent=nome;$('c-txt').textContent=n==N?'Concluiu a formação de treinadores da NANI FA, baseada no Documento Orientador Técnico 2026/2027, em '+S.fim+'. Acertou '+cert+' de '+tot+' perguntas.'+(ab.length?' Ficou abaixo dos 80% em: módulo '+ab.join(', ')+'.':' Aprovado em todos os módulos.'):'Formação em curso: '+n+' de '+N+' módulos concluídos.';
- $('c-res').textContent='Formação de treinadores NANI FA 2026/2027\nTreinador: '+nome+(API?'\nEmail: '+S.mail+'\nCódigo de acesso: '+CODIGO:'')+'\nEscalão: '+e+'\n'+(n==N?'Concluída em '+S.fim+'\nTotal: '+cert+' de '+tot+' respostas certas':'Em curso, '+n+' de '+N+' módulos')+'\n\n'+MODULOS.map((x,m)=>(m+1)+'. '+x[1]+': '+(!feito(m)?'por fazer':S.best[m]+' de '+TESTES[m].length+(aprov(m)?'':' (abaixo de 80%)'))).join('\n')}
+ $('c-res').textContent='Formação de treinadores NANI FA 2026/2027\nTreinador: '+nome+(API?'\nEmail: '+S.mail+'\nCódigo de acesso: '+CODIGO:'')+'\nEscalão: '+e+'\n'+(n==N?'Concluída em '+S.fim+'\nTotal: '+cert+' de '+tot+' respostas certas':'Em curso, '+n+' de '+N+' módulos')+'\n\n'+MODULOS.map((x,m)=>(m+1)+'. '+x[1]+': '+(!feito(m)?'por fazer':n<N?'entregue':S.best[m]+' de '+TESTES[m].length+(aprov(m)?'':' (abaixo de 80%)'))).join('\n')}
 
 // Peças interativas
 const W={
@@ -90,7 +93,7 @@ function rota(ini){let h=location.hash.slice(1);if(!$('v-'+h))h='inicio';
  const m=/^modulo-(\d)$/.exec(h);atual=m?m[1]-1:-1;$('teste').hidden=!m;if(m)teste(atual);if(h=='conclusao')conclusao();home();$('n-m').toggleAttribute('aria-current',h!='conclusao');$('n-c').toggleAttribute('aria-current',h=='conclusao');
  if(ini!==true){scrollTo(0,0);$('v-'+h).querySelector('h1').focus({preventScroll:true})}}
 addEventListener('hashchange',rota);
-if(API){$('entrada').hidden=false;$('v-inicio').querySelector('.setup>div').hidden=true;$('e-cod').textContent=CODIGO;$('passo1').hidden=false;$('passo3').textContent='O resultado de cada teste segue logo para a coordenação. No fim, pode guardar o comprovativo.';$('c-nota').textContent='Os resultados ficam registados na academia e são enviados à coordenação.';$('envia').remove();
+if(API){$('entrada').hidden=false;$('v-inicio').querySelector('.setup>div').hidden=true;$('e-cod').textContent=CODIGO;$('passo1').hidden=false;$('passo3').textContent='Depois de entregar os nove testes, vê os seus resultados e as correções, e a coordenação recebe-os por email.';$('c-nota').textContent='Os resultados ficam registados na academia e são enviados à coordenação quando entregar os nove testes.';$('envia').remove();
  const ERRO={nome:'Escreva o primeiro e o último nome.',email:'Confirme o email.','outro-nome':'Este email já está registado com outro nome. Escreva o nome como da primeira vez ou fale com a coordenação.','outro-email':'Este nome já está registado com outro email. Use o mesmo email da primeira vez ou fale com a coordenação.'};
  $('e-form').onsubmit=async ev=>{ev.preventDefault();$('e-b').disabled=true;$('e-m').textContent='A entrar…';let t='';
   try{const x=await entrar($('e-nome').value,$('e-mail').value);t=x?ERRO[x]||'Não foi possível entrar. Tente outra vez.':''}catch(e){t='Sem ligação ao registo. Verifique a internet e tente outra vez.'}
