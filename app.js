@@ -104,7 +104,8 @@ $('nome').oninput=()=>{S.nome=$('nome').value;save()};
 $('meu').onchange=()=>{S.esc=$('meu').value;save();pecas()};
 document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-copy]');if(!b)return;const el=$(b.dataset.copy),t=b.dataset.t=b.dataset.t||b.textContent;
  try{await navigator.clipboard.writeText(el.textContent);b.textContent='Copiado'}catch(e){getSelection().selectAllChildren(el);b.textContent='Texto selecionado, copie-o'}setTimeout(()=>b.textContent=t,2500)});
-function start(d){try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}if(d&&d.S)Object.assign(S,d.S);if(!ESCALOES[S.esc])S.esc='petizes';S.ent=S.ent||{};TESTES.forEach((t,m)=>{if(S.best[m]!==undefined&&!S.ent[m]){const r=Object.values(S.r[m]||{});if(r.length==t.length){S.ent[m]=1;S.best[m]=r.filter(x=>x===0).length}else delete S.best[m]}});if(total()<N)S.fim='';$('nome').value=S.nome;$('meu').innerHTML=eOpts(S.esc);pecas();if(API){$('e-nome').value=S.nome;$('e-mail').value=S.mail||''}mostra();rota(true)}
+function start(d){try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}if(d&&d.S)Object.assign(S,d.S);if(API&&!S.mail){S.r={};S.ent={};S.best={};S.fim=''} // dados da versão sem registo
+ if(!ESCALOES[S.esc])S.esc='petizes';S.ent=S.ent||{};TESTES.forEach((t,m)=>{if(S.best[m]!==undefined&&!S.ent[m]){const r=Object.values(S.r[m]||{});if(r.length==t.length){S.ent[m]=1;S.best[m]=r.filter(x=>x===0).length}else delete S.best[m]}});if(total()<N)S.fim='';$('nome').value=S.nome;$('meu').innerHTML=eOpts(S.esc);pecas();if(API){$('e-nome').value=S.nome;$('e-mail').value=S.mail||''}mostra();rota(true)}
 // Partilha e instalação: só na app fora do Claude
 const fora=!!document.querySelector('link[rel=manifest]');
 if(fora){
