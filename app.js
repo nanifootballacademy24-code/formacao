@@ -1,9 +1,15 @@
 {
 const $=i=>document.getElementById(i),N=MODULOS.length,K='nanifa-formacao-2026';
+// Registo central: com endereço definido no index.html, cada treinador entra com um código e o resultado segue para o coordenador
+const API=document.querySelector('meta[name=registo]')?.content||'';
+async function pede(o){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);try{const x=await(await fetch(API,{method:'POST',body:JSON.stringify(o),signal:c.signal})).json();if(x.erro=='servidor')throw 0;return x}finally{clearTimeout(t)}}
+// O que está na folha do clube manda sobre o que está no aparelho
+function recebe(x){S.nome=x.nome;const e=x.entregas||{};S.ent={};S.best={};TESTES.forEach((t,m)=>{if(e[m]){S.ent[m]=1;S.best[m]=e[m].certas;S.r[m]=Object.fromEntries(e[m].respostas.map((v,i)=>[i,v]))}});S.fim=total()==N?S.fim||new Date().toLocaleDateString('pt-PT'):'';save()}
+async function entrar(cod){const x=await pede({acao:'entrar',codigo:cod});if(x.erro)return false;const c=cod.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c!=S.cod){S.r={};S.fim=''}S.cod=c;recebe(x);return true}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const li=a=>'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>';
 // Estado: r = respostas por módulo, ent = testes entregues, best = respostas certas no teste entregue, fim = data de conclusão
-let S={nome:'',esc:'petizes',r:{},t:{},best:{},ent:{},fim:''};
+let S={nome:'',esc:'petizes',r:{},t:{},best:{},ent:{},fim:'',cod:''};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const passa=m=>Math.ceil(TESTES[m].length*.8),feito=m=>!!S.ent[m],aprov=m=>feito(m)&&S.best[m]>=passa(m),total=()=>MODULOS.filter((_,m)=>feito(m)).length;
 const opts=(o,s)=>o.map(([v,t])=>`<option value="${v}"${v==s?' selected':''}>${t}</option>`).join('');
@@ -22,15 +28,22 @@ function ordem(m,q,n){const a=[...Array(n).keys()];let h=(m+1)*7919+(q+1)*104729
 function pergunta(m,q){const [t,o,e]=TESTES[m][q],r=(S.r[m]||{})[q],d=feito(m);
  return `<fieldset class="q" id="q${q}"><legend>${q+1}. ${t}</legend>${ordem(m,q,o.length).map(i=>`<button data-q="${q}" data-o="${i}" aria-pressed="${i===r}"${d?' disabled':''} class="${d?(i==0?'r':i===r?'x':''):i===r?'s':''}">${o[i]}</button>`).join('')}${d?`<p>${r===0?'<b>Certo.</b> ':'<b class="n">Errado.</b> '}${e}</p>`:''}</fieldset>`}
 function resultado(m){const n=TESTES[m].length,k=Object.keys(S.r[m]||{}).length;
- if(!feito(m))return `<p>${k} de ${n} respondidas. Depois de entregar, não pode alterar nem repetir.</p><div class="acts"><button class="btn" id="entregar"${k<n?' disabled':''}>Entregar teste</button></div>`;
+ if(!feito(m)&&API&&!S.cod)return '<p>Para fazer o teste, indique primeiro o seu código.</p><div class="acts"><a class="btn" href="#inicio" data-cod>Indicar o código</a></div>';
+ if(!feito(m))return `<p>${k} de ${n} respondidas. Depois de entregar, não pode alterar nem repetir.</p><div class="acts"><button class="btn" id="entregar"${k<n?' disabled':''}>Entregar teste</button></div><p id="aviso" role="alert"></p>`;
  const p=MODULOS.findIndex((_,x)=>!feito(x)),prox=p<0?'<a class="btn" href="#conclusao">Ver comprovativo</a>':`<a class="btn" href="#modulo-${p+1}">Seguir para o módulo ${p+1}</a>`;
- return `<h3 id="nota" tabindex="-1">${S.best[m]} de ${n} certas. ${aprov(m)?'Aprovado neste módulo.':'Abaixo dos 80% pedidos.'}</h3>${aprov(m)?'':'<p>Reveja as explicações acima. O resultado fica registado no comprovativo.</p>'}<div class="acts">${prox}</div>`}
+ return `<h3 id="nota" tabindex="-1">${S.best[m]} de ${n} certas. ${aprov(m)?'Aprovado neste módulo.':'Abaixo dos 80% pedidos.'}</h3>${aprov(m)?'':'<p>Reveja as explicações acima. O resultado fica registado no comprovativo.</p>'}${API?'<p>O resultado foi registado e enviado ao coordenador.</p>':''}<div class="acts">${prox}</div>`}
 let atual=-1;
 function teste(m){$('teste-w').innerHTML=`<div><h2>${m==8?'O que faria?':'Teste do módulo'}</h2>${feito(m)?'<p>Teste entregue.</p>':'<p style="margin-top:8px"><b>Só há uma tentativa.</b> Escolha uma resposta em cada pergunta. Pode mudá-la até entregar.</p>'}</div>`+TESTES[m].map((_,q)=>pergunta(m,q)).join('')+`<div class="res" id="res" aria-live="polite">${resultado(m)}</div>`}
-$('teste').addEventListener('click',ev=>{const b=ev.target.closest('button'),m=atual;if(!b||feito(m))return;
+$('teste').addEventListener('click',async ev=>{const b=ev.target.closest('button'),m=atual;if(!b||feito(m))return;
  if(b.id=='entregar'){if(Object.keys(S.r[m]||{}).length<TESTES[m].length)return;
+  if(API){if(b.dataset.a)return;b.dataset.a=1;b.disabled=true;b.textContent='A entregar…';$('aviso').textContent='';$('teste-w').inert=true;
+   try{const x=await pede({acao:'entregar',codigo:S.cod,modulo:m,respostas:TESTES[m].map((_,i)=>S.r[m][i])});
+    if(!x.entregas)throw 0;recebe(x)}
+   catch(e){$('teste-w').inert=false;if(atual==m){$('res').innerHTML=resultado(m);$('aviso').textContent='Não foi possível entregar. As respostas estão guardadas: verifique a internet e tente outra vez.'}return}
+   $('teste-w').inert=false;home();if(atual==m){teste(m);$('nota')?.focus()}return}
   S.ent[m]=1;S.best[m]=Object.values(S.r[m]).filter(x=>x===0).length;if(total()==N&&!S.fim)S.fim=new Date().toLocaleDateString('pt-PT');
   save();teste(m);home();$('nota').focus();return}
+ if(API&&!S.cod){$('res').scrollIntoView({block:'center'});return}
  const q=+b.dataset.q,o=+b.dataset.o;(S.r[m]=S.r[m]||{})[q]=o;save();$('q'+q).outerHTML=pergunta(m,q);$('q'+q).querySelector(`[data-o="${o}"]`).focus({preventScroll:true});$('res').innerHTML=resultado(m)});
 
 function conclusao(){const n=total(),nome=S.nome.trim()||'(falta indicar o nome)',e=ESCALOES[S.esc].n;
@@ -75,15 +88,20 @@ function rota(ini){let h=location.hash.slice(1);if(!$('v-'+h))h='inicio';
  const m=/^modulo-(\d)$/.exec(h);atual=m?m[1]-1:-1;$('teste').hidden=!m;if(m)teste(atual);if(h=='conclusao')conclusao();home();$('n-m').toggleAttribute('aria-current',h!='conclusao');$('n-c').toggleAttribute('aria-current',h=='conclusao');
  if(ini!==true){scrollTo(0,0);$('v-'+h).querySelector('h1').focus({preventScroll:true})}}
 addEventListener('hashchange',rota);
+if(API){$('nome').closest('div').hidden=true;$('codigo-d').hidden=false;$('passo3').textContent='O resultado de cada teste segue logo para o coordenador. No fim, pode guardar o comprovativo.';$('c-nota').textContent='Os resultados ficam registados na academia e são enviados ao coordenador.';
+ $('envia').remove();
+ $('codigo-f').onsubmit=async ev=>{ev.preventDefault();const c=$('codigo').value.trim();if(!c)return;$('codigo-b').disabled=true;$('codigo-m').textContent='A verificar…';
+  try{const ok=await entrar(c);$('codigo').value='';mostraCod(ok?'':'Código não encontrado. Confirme com a coordenação.')}catch(e){mostraCod('Sem ligação ao registo. Tente outra vez.')}$('codigo-b').disabled=false;home()}}
+function mostraCod(erro){if(!API)return;$('codigo-m').textContent=erro||(S.cod?'Entrou como '+S.nome+'.':'Peça o código à coordenação. É pessoal.')}
 $('nome').oninput=()=>{S.nome=$('nome').value;save()};
 $('meu').onchange=()=>{S.esc=$('meu').value;save();pecas()};
 document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-copy]');if(!b)return;const el=$(b.dataset.copy),t=b.dataset.t=b.dataset.t||b.textContent;
  try{await navigator.clipboard.writeText(el.textContent);b.textContent='Copiado'}catch(e){getSelection().selectAllChildren(el);b.textContent='Texto selecionado, copie-o'}setTimeout(()=>b.textContent=t,2500)});
-function start(d){try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}if(d&&d.S)Object.assign(S,d.S);if(!ESCALOES[S.esc])S.esc='petizes';S.ent=S.ent||{};TESTES.forEach((t,m)=>{if(S.best[m]!==undefined&&!S.ent[m]){const r=Object.values(S.r[m]||{});if(r.length==t.length){S.ent[m]=1;S.best[m]=r.filter(x=>x===0).length}else delete S.best[m]}});if(total()<N)S.fim='';$('nome').value=S.nome;$('meu').innerHTML=eOpts(S.esc);pecas();rota(true)}
+function start(d){try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}if(d&&d.S)Object.assign(S,d.S);if(!ESCALOES[S.esc])S.esc='petizes';S.ent=S.ent||{};TESTES.forEach((t,m)=>{if(S.best[m]!==undefined&&!S.ent[m]){const r=Object.values(S.r[m]||{});if(r.length==t.length){S.ent[m]=1;S.best[m]=r.filter(x=>x===0).length}else delete S.best[m]}});if(total()<N)S.fim='';$('nome').value=S.nome;$('meu').innerHTML=eOpts(S.esc);pecas();mostraCod();rota(true);if(API&&S.cod)entrar(S.cod).then(ok=>{if(!ok){S.cod='';S.ent={};S.best={};S.r={};save()}mostraCod();rota(true)}).catch(()=>{})}
 // Partilha e instalação: só na app fora do Claude
 const fora=!!document.querySelector('link[rel=manifest]');
 if(fora){
- if(navigator.share){$('envia').hidden=false;$('envia').onclick=()=>navigator.share({title:'Formação de treinadores',text:$('c-res').textContent}).catch(()=>{})}
+ if(navigator.share&&!API){$('envia').hidden=false;$('envia').onclick=()=>navigator.share({title:'Formação de treinadores',text:$('c-res').textContent}).catch(()=>{})}
  const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
  if(!app){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),and=/Android/.test(navigator.userAgent);
   $('instalar').querySelector('h2').textContent=ios||and?'Instale a app no telemóvel':'Instale a app no computador';
