@@ -2,10 +2,10 @@
 const MODULOS=[
  ['A academia','A academia e o treinador','Missão, valores e o que a NANI FA espera de si.',50,84],
  ['O atleta','Conhecer o atleta','Como são os atletas de cada escalão e como ensinar cada idade.',18,64],
- ['A técnica','Ensinar e avaliar a técnica','Componentes críticas, plano anual e subida de escalão.',50,68],
+ ['A técnica','Ensinar e avaliar a técnica','Componentes críticas, plano anual e subida de escalão.',50,62],
  ['Modelo de jogo','O modelo de jogo','Sistemas táticos, momentos do jogo e indicadores de pressão.',82,64],
  ['O treino','O modelo de treino','Planear a época, a semana e a sessão.',18,37],
- ['A semana','A semana e o dia de treino','Prazos, rotinas, presenças e pré-convocatória.',50,42],
+ ['A semana','A semana e o dia de treino','Prazos, rotinas, presenças e pré-convocatória.',50,40],
  ['Os pais','Comunicar com os pais','O que publicar, quando e com que mensagem.',82,37],
  ['O jogo','O dia de jogo','Horários, aquecimento, utilização dos atletas e registo.',32,13],
  ['Casos práticos','Casos práticos','O que fazer nas situações que aparecem todas as épocas.',68,13]];
