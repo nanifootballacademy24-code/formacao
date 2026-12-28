@@ -70,6 +70,85 @@ const TESTES=[
  ['Um convocado desiste uma hora antes da concentração. O que faz?',['Avisa o coordenador e acerta com ele a substituição','Chama outro atleta e informa o coordenador depois','Joga com menos um e regista a falta no EMJOGO'],'A substituição acerta-se com o coordenador (p. 92).'],
  ['Dois atletas envolvem-se num conflito no treino. O que faz depois de os separar?',['Ouve os dois e informa encarregados e coordenador','Manda os dois para casa e fala com eles amanhã','Castiga quem começou e continua o treino'],'Separa, ouve as duas partes e informa (p. 92).']
 ]];
+// Perguntas extra de cada módulo. Em cada sessão, a app sorteia as que aparecem (ver TAM)
+const EXTRA=[
+[
+ ['Qual destas peças faz parte do equipamento que o treinador recebe?',['Um polo','Um impermeável','Umas chuteiras'],'Recebe fato de treino, t-shirt, calções, casaco e polo (p. 83).'],
+ ['Sai da academia a meio da época. Quando entrega o equipamento?',['No dia da saída','No final da época','Quando lho pedirem'],'Quem sai entrega tudo no próprio dia (p. 83).'],
+ ['Quem faz o relatório crítico dos treinadores principais?',['O coordenador técnico','A Direção da academia','O treinador assistente'],'O coordenador faz o dos treinadores principais, e estes o dos assistentes e estagiários (p. 72).'],
+ ['Um amigo de outro clube pede-lhe documentos internos da academia. O que faz?',['Não os partilha: há sigilo profissional','Partilha, se não tiverem nomes de atletas','Partilha, se o amigo também for treinador'],'As comunicações internas e a documentação têm sigilo profissional (p. 71).'],
+ ['Que objetivos deve definir para os seus atletas?',['Ambiciosos, mas acessíveis','Fáceis, para ninguém falhar','Iguais aos de uma equipa sénior'],'É uma das características do bom treinador de jovens (p. 68).'],
+ ['Qual destes pontos conta para a avaliação do treinador?',['A relação com os encarregados de educação','O número de vitórias da equipa','O número de golos marcados na época'],'O resultado não está entre os seis pontos avaliados (p. 72).'],
+ ['Acha que um procedimento da academia podia ser melhor. O que se espera de si?',['Que apresente uma proposta','Que deixe de o cumprir','Que comente com os pais'],'Espera-se espírito crítico e propostas para melhorar o processo (p. 71).']
+],[
+ ['Em que etapa da formação estão os Benjamins e os Infantis?',['Desenvolvimento','Iniciação','(Pré) Especialização'],'É a etapa 2, dos 10 aos 13 anos (p. 9).'],
+ ['Qual é um objetivo do treinador nos Petizes?',['Desenvolver o gosto pelo futebol','Consolidar a técnica individual','Trabalhar a estratégia de jogo'],'Nos Petizes valorizam-se a diversão e a participação (p. 13).'],
+ ['O que é típico dos Traquinas?',['Procuram o reconhecimento do treinador','Interpretam todos os momentos do jogo','Gerem bem a pressão competitiva'],'Gostam de competir e ainda precisam de reforço positivo (p. 13).'],
+ ['Um atleta dos Benjamins fica muito frustrado quando falha. Como lê a situação?',['É comum nesta idade: ajuda-o a aceitar o erro','É falta de empenho: fica fora do próximo jogo','É sinal de que deve descer de escalão'],'Podem mostrar frustração perante o erro, e o plano pede que aprendam a aceitá-lo (p. 16 e 25).'],
+ ['Porque deve ter cuidado ao corrigir um atleta dos Infantis?',['É uma idade mais sensível à crítica','Ainda não percebe as instruções','Não deve ser corrigido no treino'],'Há maior sensibilidade à crítica e necessidade de reconhecimento (p. 16).'],
+ ['O que influencia muito o comportamento dos Iniciados?',['O grupo e a opinião dos outros','A dificuldade em perceber regras','A vontade constante de brincar'],'Procuram identidade e autonomia, e o grupo pesa mais (p. 19).'],
+ ['O que precisam os Juvenis de equilibrar?',['Futebol, escola e vida pessoal','Só o treino e a competição','Futebol e outro desporto'],'O manual aponta essa necessidade de equilíbrio (p. 20).']
+],[
+ ['Quantas componentes críticas tem cada ação técnica?',['Quatro','Três','Cinco'],'Três avaliam a execução e a quarta avalia o resultado (p. 21).'],
+ ['Quando avalia as ações técnicas que ensinou?',['No fim de cada mês','No fim de cada treino','Só no fim da época'],'Todos os treinadores avaliam mensalmente, com a grelha do manual (p. 21).'],
+ ['Viu um atleta fazer um bom cruzamento, uma vez. Já o pode avaliar?',['Não, tem de observar a ação várias vezes','Sim, uma boa execução é suficiente','Sim, desde que tenha sido num jogo'],'Uma só execução não chega. Observa-se no treino e no jogo (p. 21).'],
+ ['Dois atletas cumprem as 4 componentes do remate. Quem merece a nota mais alta?',['O que mantém a qualidade com pressão','O que remata com mais força','Têm obrigatoriamente a mesma nota'],'Dentro do intervalo, a nota sobe quando a qualidade se mantém sob pressão (p. 21).'],
+ ['Como corrige a técnica dos mais novos?',['Uma componente de cada vez','As quatro componentes juntas','Só depois da avaliação mensal'],'Com instruções curtas e uma componente de cada vez (p. 21).'],
+ ['Que meses do plano anual são de revisão?',['Dezembro e junho','Setembro e janeiro','Março e maio'],'Nesses meses revê-se o que já foi ensinado (p. 24).'],
+ ['Quem decide a subida de um atleta dos Infantis para os Iniciados?',['Coordenador, treinadores e recrutamento','Só o treinador principal do atleta','A Direção e os encarregados de educação'],'Participam os treinadores principais dos dois escalões (p. 74).']
+],[
+ ['Qual é o sistema principal do Futebol 7?',['1:2:3:1','1:3:2:1','1:3:3:2'],'O 1:3:2:1 é o alternativo e o 1:3:3:2 é do Futebol 9 (p. 28 e 85).'],
+ ['Qual é o sistema alternativo do Futebol 11?',['1:5:3:2','1:4:4:2','1:3:4:3'],'O principal é o 1:4:3:3. O 1:3:4:3 é a forma que a equipa toma com bola (p. 47 e 48).'],
+ ['No Futebol 7, a equipa acabou de perder a bola. Quem pressiona?',['Os dois jogadores mais próximos','Apenas o avançado','Toda a equipa ao mesmo tempo'],'Os mais afastados da bola recuam (p. 30).'],
+ ['Quando a equipa defende, para onde deve levar o adversário?',['Para o corredor lateral','Para o corredor central','Para a zona do penálti'],'Fecha-se o meio e encaminha-se o adversário para fora (p. 31).'],
+ ['No 1:3:2:3 do Futebol 9, o que fazem o 7 e o 11 sem bola?',['Recuam para a linha média','Ficam na frente à espera','Entram na linha de defesa'],'A equipa fecha em 1:3:4:1 (p. 44 e 46).'],
+ ['No 1:4:3:3, quem dá largura e profundidade nos corredores quando a equipa constrói?',['O 2 e o 5','O 3 e o 4','O 6 e o 8'],'Os laterais sobem, e o 7 e o 11 procuram o espaço interior (p. 49).'],
+ ['Em que situação faz sentido usar o 1:5:3:2?',['É preciso proteger a área ou um resultado','O adversário joga sem nenhum avançado','Só há dois defesas na convocatória'],'Também serve contra equipas com dois avançados (p. 53).']
+],[
+ ['O que se distribui no macrociclo?',['Os conteúdos, ao longo da época','Os grupos, em cada treino','Os minutos, em cada jogo'],'Os conteúdos seguem uma ordem apropriada a cada etapa (p. 60).'],
+ ['Quais são as três partes da sessão de treino?',['Aquecimento, parte principal e parte final','Corrida, remates e jogo entre colegas','Técnica, tática e alongamentos'],'A estrutura é sempre a mesma (p. 60 e 66).'],
+ ['Quanto tempo se recomenda para o aquecimento numa sessão de treino?',['10 minutos','20 minutos','30 minutos'],'São 10 minutos em todos os escalões. No jogo, o aquecimento é mais longo (p. 66 e 67).'],
+ ['Duas equipas do mesmo escalão devem fazer exatamente o mesmo treino?',['Não, têm necessidades diferentes','Sim, o plano é igual para todas','Sim, se treinarem no mesmo dia'],'Os níveis e a compreensão do jogo variam de equipa para equipa (p. 59).'],
+ ['Como deve ser um exercício para os Petizes?',['Todos em movimento e com bola','Uma fila, um atleta de cada vez','Parado, com explicação tática'],'Movimento constante e contacto com a bola (p. 61).'],
+ ['Que forma de jogo se privilegia nos Iniciados e Juvenis?',['11x11','7x7','3x3'],'E também GR + 10x10 + GR (p. 65).'],
+ ['Nos Benjamins e Infantis, o que está acima do “jogar”?',['A técnica individual','O resultado do jogo','A preparação física'],'O desenvolvimento da técnica individual vem primeiro (p. 63).']
+],[
+ ['A quem envia a pré-convocatória?',['Ao coordenador','À secretaria','Aos encarregados'],'Nenhuma convocatória é publicada sem passar por ele (p. 85 e 86).'],
+ ['Quando publica a sondagem de presença no treino?',['Na manhã do dia de treino','Na véspera, à noite','Uma hora antes do treino'],'As respostas servem para organizar os grupos de trabalho (p. 87).'],
+ ['Um atleta falta há mais de uma semana, sem avisar. O que faz?',['Fala com o coordenador ou com os encarregados','Retira-o do grupo e da lista de atletas','Espera que ele volte e pergunta-lhe então'],'É preciso saber a razão da ausência (p. 91).'],
+ ['Quando marca as presenças do treino no EMJOGO?',['No próprio dia','No fim da semana','No fim do mês'],'As presenças marcam-se no dia do treino (p. 84 e 91).'],
+ ['No fim do treino, faltam três coletes. O que faz?',['Comunica ao coordenador no próprio dia','Espera, porque podem aparecer','Fala disso na reunião seguinte'],'O material em falta ou danificado comunica-se no próprio dia (p. 85).'],
+ ['A ficha de um atleta no EMJOGO tem uma falha. A quem avisa?',['Ao coordenador ou à secretaria','Ao grupo dos encarregados','A ninguém, se ele estiver a treinar'],'Também deve verificar se todos têm fotografia (p. 91).'],
+ ['Um convocado faltou ao jogo, mas apresentou justificação. O que faz?',['Comunica na mesma ao coordenador','Não precisa de comunicar nada','Só comunica se voltar a acontecer'],'Comunicam-se todas as faltas à convocatória, com ou sem justificação (p. 91).']
+],[
+ ['Onde publica os planos e a convocatória?',['No grupo de WhatsApp dos encarregados','No EMJOGO, na ficha de cada atleta','Num email para cada encarregado'],'O EMJOGO é a ferramenta de registo do treinador (p. 86).'],
+ ['Quando publica o plano semanal?',['No primeiro dia da semana','Na quarta-feira','Na véspera do jogo'],'Assim os encarregados respondem com antecedência (p. 86).'],
+ ['O que publica no plano mensal?',['Todas as atividades previstas','Só os jogos já confirmados','As avaliações dos atletas'],'Inclui também as datas possíveis de jogo (p. 86).'],
+ ['Um atleta não pode ir ao jogo de sábado, mas há outro no domingo. O que faz?',['Vê se o de domingo é adequado para ele','Deixa-o sem atividade nesse fim de semana','Convoca-o para os dois, por segurança'],'Só fica sem atividade se não houver outra adequada (p. 87).'],
+ ['Um pai contesta a convocatória no grupo de WhatsApp. O que faz?',['Não discute ali e marca conversa para outro dia','Responde logo, para todos ficarem esclarecidos','Pede a opinião dos outros pais do grupo'],'E informa o coordenador (p. 92).'],
+ ['O último treino do Futebol 11 é à sexta. Quando envia a convocatória?',['Sexta, depois do treino','Quinta, ao fim do dia','Sábado, de manhã cedo'],'Segue logo depois do último treino da semana (p. 87).'],
+ ['Qual destas informações faz parte da mensagem da convocatória?',['A hora de concentração','A equipa inicial','A nota do último jogo'],'Tem também o dia, as equipas, a hora do jogo, o campo e o que levar (p. 88).']
+],[
+ ['Jogo de Futebol 7 às 10h00. A que horas se concentram os atletas?',['9h00','9h15','8h45'],'Uma hora antes. O treinador chega às 8h45 (p. 89).'],
+ ['Com que parte começa o aquecimento do jogo?',['Mobilização articular','Exercícios de finalização','Exercícios de posse de bola'],'Seguem-se a posse de bola e os princípios de jogo ou a finalização (p. 89).'],
+ ['No Futebol 11, o jogo já está perdido. O que se espera de si?',['Que procure pôr todos a jogar','Que mantenha os mesmos até ao fim','Que poupe os atletas para a semana'],'O mesmo vale para jogos sem interesse classificativo (p. 90).'],
+ ['O jogo fora acabou e os atletas já foram entregues. O que faz ao material?',['Leva-o de volta para a academia','Guarda-o em casa até ao próximo treino','Deixa-o no carro até segunda-feira'],'Pode ser preciso para outra atividade (p. 90).'],
+ ['Que jogos são filmados para analisar com o coordenador?',['Os jogos em casa','Os jogos fora','Só os jogos decisivos'],'Todos os jogos em casa são filmados (p. 90).'],
+ ['Quando regista os dados do jogo no EMJOGO?',['Logo a seguir ao jogo','No treino seguinte','No fim do mês'],'Quem jogou, o tempo de cada um, o que aconteceu e a avaliação (p. 90).'],
+ ['Qual é a duração mínima do aquecimento no Futebol 9?',['40 minutos','30 minutos','20 minutos'],'É igual à do Futebol 11. No Futebol 7 são 30 minutos (p. 89).']
+],[
+ ['Um atleta chega dez minutos atrasado ao treino. O que faz?',['Recebe-o e integra-o depois de aquecer','Manda-o equipar-se e entrar logo no jogo','Deixa-o a ver o treino, para aprender'],'Se se repetir, fala com o encarregado (p. 92).'],
+ ['Vai chegar atrasado ao treino. O que faz primeiro?',['Avisa o coordenador e garante quem recebe os atletas','Avisa os pais no grupo e pede-lhes que esperem','Pede ao atleta mais velho que comece o aquecimento'],'Tem de haver outro treinador para receber os atletas (p. 92).'],
+ ['Chega à sala do material e só há metade das bolas. O que faz?',['Adapta o treino e comunica no próprio dia','Cancela o treino e avisa os encarregados','Dá o treino e fala nisso na semana seguinte'],'Treina-se com o que há e comunica-se logo ao coordenador (p. 92).'],
+ ['Um atleta cai e queixa-se muito do joelho. O que faz?',['Para a atividade, presta assistência e avisa','Pede-lhe que continue, para ver se passa','Senta-o e fala com os pais só no fim'],'Avisa o encarregado e o coordenador. Em caso grave, liga 112 (p. 92).'],
+ ['Um atleta bate com a cabeça e perde os sentidos. O que faz?',['Liga 112 e avisa o encarregado e o coordenador','Espera uns minutos, para ver se ele recupera','Leva-o no seu carro ao hospital mais próximo'],'É um caso grave: liga 112 e avisa o encarregado e o coordenador (p. 92).'],
+ ['O mesmo atleta chega tarde pela terceira vez. O que faz?',['Fala com o encarregado de educação','Repreende-o à frente dos colegas','Deixa de o convocar, sem explicar'],'Quando se repete, fala-se com o encarregado (p. 92).'],
+ ['O treino acabou e ainda há um atleta no balneário. O que faz?',['Fica até ele ser entregue ao encarregado','Sai, se o encarregado estiver a chegar','Pede ao segurança que feche a porta'],'Só sai depois de confirmar que ninguém ficou nas instalações (p. 85).'],
+ ['O pai de um atleta atrasou-se e a mãe de um colega oferece-lhe boleia. O que faz?',['Só o deixa ir se o encarregado confirmar','Deixa-o ir, porque é a mãe de um colega','Deixa-o ir, se o atleta quiser'],'Outra pessoa só leva o atleta com a confirmação do encarregado (p. 92).']
+]];
+EXTRA.forEach((e,m)=>TESTES[m].push(...e));
+// Quantas perguntas saem em cada teste
+const TAM=[5,5,5,5,5,5,5,5,8];
 
 const G1={met:['Treino centrado no jogo, com formas de 3x3 a 5x5','Intensidade reduzida e muitas repetições','Espaços amplos e poucos jogadores'],semana:'2 a 3',dur:'60 a 75 minutos',formas:'3x3, 4x4, 5x5 e GR + 4x4 + GR',
  sessao:[['Aquecimento',10,10,'Relação com a bola'],['Físico',20,25,'Velocidade, agilidade e habilidades motoras fundamentais'],['Técnico',10,30,'Movimentos simples, com repetição e ritmo. Pequena componente tática'],['Jogo',20,25,'Jogos reduzidos simples, para criar a ideia de equipa']],

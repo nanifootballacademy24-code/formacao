@@ -4,18 +4,20 @@ const $=i=>document.getElementById(i),N=MODULOS.length,K='nanifa-formacao-2026';
 // Para entrar, o treinador escreve um código enviado para o email dele. A sessão acaba quando fecha a app
 const API=document.querySelector('meta[name=registo]')?.content||'';
 let token='';try{token=sessionStorage.getItem(K+'-s')||''}catch(e){}
-let dentro=!!token;
+let dentro=!!token,manter=false; // manter: a sessão expirou a meio, por isso ficam as mesmas perguntas
 const sessao=t=>{token=t;dentro=!!t;try{t?sessionStorage.setItem(K+'-s',t):sessionStorage.removeItem(K+'-s')}catch(e){}};
 async function pede(o){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);try{const x=await(await fetch(API,{method:'POST',body:JSON.stringify(o),signal:c.signal})).json();if(x.erro=='servidor')throw 0;return x}finally{clearTimeout(t)}}
 // O que está na folha do clube manda sobre o que está no aparelho
-function recebe(x){S.nome=x.nome;const e=x.entregas||{};S.ent={};S.best={};TESTES.forEach((t,m)=>{if(e[m]){S.ent[m]=1;S.best[m]=e[m].certas;S.r[m]=Object.fromEntries(e[m].respostas.map((v,i)=>[i,v]))}});S.fim=total()==N?S.fim||new Date().toLocaleDateString('pt-PT'):'';save()}
-async function entrar(cod){const x=await pede({acao:'entrar',email:S.pede.mail,codigo:cod});if(x.erro)return x.erro;if(S.pede.mail!=S.mail){S.r={};S.fim=''}S.mail=S.pede.mail;S.pede=null;sessao(x.token);recebe(x);return ''}
+// Sorteia as perguntas dos testes ainda não entregues. Muda em cada sessão
+function sorteia(novo){TESTES.forEach((t,m)=>{if(S.ent[m]&&S.p[m])return;if(novo||!S.p[m]){const a=[...t.keys()];for(let i=a.length-1;i>0;i--){const k=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[a[i],a[k]]=[a[k],a[i]]}S.p[m]=a.slice(0,TAM[m]);S.r[m]={}}});save()}
+function recebe(x){S.nome=x.nome;const e=x.entregas||{};S.ent={};S.best={};TESTES.forEach((t,m)=>{if(e[m]){S.ent[m]=1;S.best[m]=e[m].certas;S.p[m]=e[m].perguntas;S.r[m]=Object.fromEntries(e[m].respostas.map((v,i)=>[i,v]))}});S.fim=total()==N?S.fim||new Date().toLocaleDateString('pt-PT'):'';save()}
+async function entrar(cod){const x=await pede({acao:'entrar',email:S.pede.mail,codigo:cod});if(x.erro)return x.erro;const outro=S.pede.mail!=S.mail;if(outro){S.r={};S.p={};S.fim=''}S.mail=S.pede.mail;S.pede=null;sessao(x.token);recebe(x);sorteia(outro||!manter);manter=false;return ''}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const li=a=>'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>';
-// Estado: r = respostas por módulo, ent = testes entregues, best = respostas certas no teste entregue, fim = data de conclusão
-let S={nome:'',esc:'petizes',r:{},t:{},best:{},ent:{},fim:'',mail:'',pede:null};
+// Estado: p = perguntas sorteadas por módulo, r = respostas pela mesma ordem, ent = testes entregues, best = respostas certas no teste entregue, fim = data de conclusão
+let S={nome:'',esc:'petizes',p:{},r:{},t:{},best:{},ent:{},fim:'',mail:'',pede:null};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
-const passa=m=>Math.ceil(TESTES[m].length*.8),feito=m=>!!S.ent[m],aprov=m=>feito(m)&&S.best[m]>=passa(m),total=()=>MODULOS.filter((_,m)=>feito(m)).length;
+const passa=m=>Math.ceil(TAM[m]*.8),feito=m=>!!S.ent[m],aprov=m=>feito(m)&&S.best[m]>=passa(m),total=()=>MODULOS.filter((_,m)=>feito(m)).length;
 const opts=(o,s)=>o.map(([v,t])=>`<option value="${v}"${v==s?' selected':''}>${t}</option>`).join('');
 const eOpts=(s,f=()=>1)=>opts(Object.entries(ESCALOES).filter(([,e])=>f(e)).map(([k,e])=>[k,e.n]),s);
 
@@ -23,7 +25,7 @@ const eOpts=(s,f=()=>1)=>opts(Object.entries(ESCALOES).filter(([,e])=>f(e)).map(
 const fim=()=>total()==N;
 function home(){
  $('equipa').querySelectorAll('a').forEach(a=>a.remove());
- $('equipa').insertAdjacentHTML('beforeend',MODULOS.map(([c,,,x,y],m)=>`<a href="#modulo-${m+1}" class="${feito(m)?'ok':''}" style="left:${x}%;top:${y}%"><b>${m+1}</b>${c}${feito(m)?'<br>'+(fim()?S.best[m]+' de '+TESTES[m].length:'entregue'):''}</a>`).join(''));
+ $('equipa').insertAdjacentHTML('beforeend',MODULOS.map(([c,,,x,y],m)=>`<a href="#modulo-${m+1}" class="${feito(m)?'ok':''}" style="left:${x}%;top:${y}%"><b>${m+1}</b>${c}${feito(m)?'<br>'+(fim()?S.best[m]+' de '+TAM[m]:'entregue'):''}</a>`).join(''));
  const n=total(),p=MODULOS.findIndex((_,m)=>!feito(m));
  $('barra').style.width=n/N*100+'%';$('estado').textContent=n+' de '+N+' módulos concluídos';$('topo').textContent=n+' de '+N+' concluídos';
  $('seguir').textContent=n==N?'Ver comprovativo':n||Object.keys(S.r).length?'Continuar no módulo '+(p+1):'Começar';$('seguir').href=n==N?'#conclusao':'#modulo-'+(p+1);
@@ -31,21 +33,21 @@ function home(){
 
 // Ordem das opções: fixa em cada tentativa, diferente na seguinte
 function ordem(m,q,n){const a=[...Array(n).keys()];let h=(m+1)*7919+(q+1)*104729+(S.t[m]||0)*1299709;for(let i=n-1;i>0;i--){h=(h*1103515245+12345)%2147483648;const j=Math.floor(h/65536)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-function pergunta(m,q){const [t,o,e]=TESTES[m][q],r=(S.r[m]||{})[q],d=feito(m),v=d&&fim();
- return `<fieldset class="q" id="q${q}"><legend>${q+1}. ${t}</legend>${ordem(m,q,o.length).map(i=>`<button data-q="${q}" data-o="${i}" aria-pressed="${i===r}"${d?' disabled':''} class="${v?(i==0?'r':i===r?'x':''):i===r?'s':''}">${o[i]}</button>`).join('')}${v?`<p>${r===0?'<b>Certo.</b> ':'<b class="n">Errado.</b> '}${e}</p>`:''}</fieldset>`}
-function resultado(m){const n=TESTES[m].length,k=Object.keys(S.r[m]||{}).length;
- if(!feito(m)&&API&&!dentro)return '<p>Para fazer ou entregar o teste, entre primeiro com o seu email. As respostas já escolhidas ficam guardadas.</p><div class="acts"><a class="btn" href="#inicio">Entrar</a></div>';
+function pergunta(m,q){const [t,o,e]=TESTES[m][S.p[m][q]],r=(S.r[m]||{})[q],d=feito(m),v=d&&fim();
+ return `<fieldset class="q" id="q${q}"><legend>${q+1}. ${t}</legend>${ordem(m,S.p[m][q],o.length).map(i=>`<button data-q="${q}" data-o="${i}" aria-pressed="${i===r}"${d?' disabled':''} class="${v?(i==0?'r':i===r?'x':''):i===r?'s':''}">${o[i]}</button>`).join('')}${v?`<p>${r===0?'<b>Certo.</b> ':'<b class="n">Errado.</b> '}${e}</p>`:''}</fieldset>`}
+function resultado(m){const n=TAM[m],k=Object.keys(S.r[m]||{}).length;
+ if(!feito(m)&&API&&!dentro)return '<p>'+(manter?'A sessão expirou. Entre outra vez para entregar: as respostas ficam guardadas enquanto não fechar a app.':'Para fazer o teste, entre primeiro com o seu email.')+'</p><div class="acts"><a class="btn" href="#inicio">Entrar</a></div>';
  if(!feito(m))return `<p>${k} de ${n} respondidas. Depois de entregar, não pode alterar nem repetir.</p><div class="acts"><button class="btn" id="entregar"${k<n?' disabled':''}>Entregar teste</button></div><p id="aviso" role="alert"></p>`;
  const p=MODULOS.findIndex((_,x)=>!feito(x)),prox=p<0?'<a class="btn" href="#conclusao">Ver comprovativo</a>':`<a class="btn" href="#modulo-${p+1}">Seguir para o módulo ${p+1}</a>`;
  if(!fim())return `<h3 id="nota" tabindex="-1">Teste entregue.</h3><p>Só vê os resultados e as correções depois de entregar os nove testes.</p><div class="acts">${prox}</div>`;
  return `<h3 id="nota" tabindex="-1">${S.best[m]} de ${n} certas. ${aprov(m)?'Aprovado neste módulo.':'Abaixo dos 80% pedidos.'}</h3>${aprov(m)?'':'<p>Reveja as explicações acima. O resultado fica registado no comprovativo.</p>'}${API?'<p>Os resultados foram enviados à coordenação.</p>':''}<div class="acts">${prox}</div>`}
 let atual=-1;
-function teste(m){$('teste-w').innerHTML=`<div><h2>${m==8?'O que faria?':'Teste do módulo'}</h2>${feito(m)?'<p>Teste entregue.</p>':'<p style="margin-top:8px"><b>Só há uma tentativa.</b> Escolha uma resposta em cada pergunta. Pode mudá-la até entregar.</p>'}</div>`+TESTES[m].map((_,q)=>pergunta(m,q)).join('')+`<div class="res" id="res" aria-live="polite">${resultado(m)}</div>`}
+function teste(m){$('teste-w').innerHTML=`<div><h2>${m==8?'O que faria?':'Teste do módulo'}</h2>${feito(m)?'<p>Teste entregue.</p>':'<p style="margin-top:8px"><b>Só há uma tentativa.</b> Escolha uma resposta em cada pergunta. Pode mudá-la até entregar.</p>'}</div>`+(feito(m)||!API||dentro?S.p[m].map((_,q)=>pergunta(m,q)).join(''):'')+`<div class="res" id="res" aria-live="polite">${resultado(m)}</div>`}
 $('teste').addEventListener('click',async ev=>{const b=ev.target.closest('button'),m=atual;if(!b||feito(m))return;
- if(b.id=='entregar'){if(Object.keys(S.r[m]||{}).length<TESTES[m].length)return;
+ if(b.id=='entregar'){if(Object.keys(S.r[m]||{}).length<TAM[m])return;
   if(API){if(b.dataset.a)return;b.dataset.a=1;b.disabled=true;b.textContent='A entregar…';$('aviso').textContent='';$('teste-w').inert=true;
-   try{const x=await pede({acao:'entregar',token,modulo:m,respostas:TESTES[m].map((_,i)=>S.r[m][i])});
-    if(x.erro=='sessao'){sessao('');mostra();$('teste-w').inert=false;if(atual==m)teste(m);return}
+   try{const x=await pede({acao:'entregar',token,modulo:m,perguntas:S.p[m],respostas:S.p[m].map((_,i)=>S.r[m][i])});
+    if(x.erro=='sessao'){sessao('');manter=true;mostra();$('teste-w').inert=false;if(atual==m)teste(m);return}
     if(!x.entregas)throw 0;recebe(x)}
    catch(e){$('teste-w').inert=false;if(atual==m){$('res').innerHTML=resultado(m);$('aviso').textContent='Não foi possível entregar. As respostas estão guardadas: verifique a internet e tente outra vez.'}return}
    $('teste-w').inert=false;home();if(atual==m){teste(m);$('nota')?.focus()}return}
@@ -55,10 +57,10 @@ $('teste').addEventListener('click',async ev=>{const b=ev.target.closest('button
  const q=+b.dataset.q,o=+b.dataset.o;(S.r[m]=S.r[m]||{})[q]=o;save();$('q'+q).outerHTML=pergunta(m,q);$('q'+q).querySelector(`[data-o="${o}"]`).focus({preventScroll:true});$('res').innerHTML=resultado(m)});
 
 function conclusao(){const n=total(),nome=S.nome.trim()||'(falta indicar o nome)',e=ESCALOES[S.esc].n;
- const ab=MODULOS.map((_,m)=>m).filter(m=>feito(m)&&!aprov(m)).map(m=>m+1),cert=MODULOS.reduce((s,_,m)=>s+(feito(m)?S.best[m]:0),0),tot=TESTES.flat().length;
+ const ab=MODULOS.map((_,m)=>m).filter(m=>feito(m)&&!aprov(m)).map(m=>m+1),cert=MODULOS.reduce((s,_,m)=>s+(feito(m)?S.best[m]:0),0),tot=TAM.reduce((a,b)=>a+b);
  $('c-estado').textContent=n==N?'Fez os nove testes.':'Faltam '+(N-n)+' módulos para concluir.';
  $('c-nome').textContent=nome;$('c-txt').textContent=n==N?'Concluiu a formação de treinadores da NANI FA, baseada no Documento Orientador Técnico 2026/2027, em '+S.fim+'. Acertou '+cert+' de '+tot+' perguntas.'+(ab.length?' Ficou abaixo dos 80% em: módulo '+ab.join(', ')+'.':' Aprovado em todos os módulos.'):'Formação em curso: '+n+' de '+N+' módulos concluídos.';
- $('c-res').textContent='Formação de treinadores NANI FA 2026/2027\nTreinador: '+nome+(API?'\nEmail: '+S.mail:'')+'\nEscalão: '+e+'\n'+(n==N?'Concluída em '+S.fim+'\nTotal: '+cert+' de '+tot+' respostas certas':'Em curso, '+n+' de '+N+' módulos')+'\n\n'+MODULOS.map((x,m)=>(m+1)+'. '+x[1]+': '+(!feito(m)?'por fazer':n<N?'entregue':S.best[m]+' de '+TESTES[m].length+(aprov(m)?'':' (abaixo de 80%)'))).join('\n')}
+ $('c-res').textContent='Formação de treinadores NANI FA 2026/2027\nTreinador: '+nome+(API?'\nEmail: '+S.mail:'')+'\nEscalão: '+e+'\n'+(n==N?'Concluída em '+S.fim+'\nTotal: '+cert+' de '+tot+' respostas certas':'Em curso, '+n+' de '+N+' módulos')+'\n\n'+MODULOS.map((x,m)=>(m+1)+'. '+x[1]+': '+(!feito(m)?'por fazer':n<N?'entregue':S.best[m]+' de '+TAM[m]+(aprov(m)?'':' (abaixo de 80%)'))).join('\n')}
 
 // Peças interativas
 const W={
@@ -111,7 +113,7 @@ $('meu').onchange=()=>{S.esc=$('meu').value;save();pecas()};
 document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-copy]');if(!b)return;const el=$(b.dataset.copy),t=b.dataset.t=b.dataset.t||b.textContent;
  try{await navigator.clipboard.writeText(el.textContent);b.textContent='Copiado'}catch(e){getSelection().selectAllChildren(el);b.textContent='Texto selecionado, copie-o'}setTimeout(()=>b.textContent=t,2500)});
 function start(d){try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}if(d&&d.S)Object.assign(S,d.S);if(API&&!S.mail){S.r={};S.ent={};S.best={};S.fim=''} // dados da versão sem registo
- if(!ESCALOES[S.esc])S.esc='petizes';S.ent=S.ent||{};TESTES.forEach((t,m)=>{if(S.best[m]!==undefined&&!S.ent[m]){const r=Object.values(S.r[m]||{});if(r.length==t.length){S.ent[m]=1;S.best[m]=r.filter(x=>x===0).length}else delete S.best[m]}});if(total()<N)S.fim='';$('nome').value=S.nome;$('meu').innerHTML=eOpts(S.esc);pecas();if(API){$('e-nome').value=S.nome;$('e-mail').value=S.mail||''}mostra();rota(true)}
+ if(!ESCALOES[S.esc])S.esc='petizes';if(!S.p||!Object.keys(S.p).length){S.p={};S.r={};S.ent={};S.best={}}sorteia(false);if(total()<N)S.fim='';$('nome').value=S.nome;$('meu').innerHTML=eOpts(S.esc);pecas();if(API){$('e-nome').value=S.nome;$('e-mail').value=S.mail||''}mostra();rota(true)}
 // Partilha e instalação: só na app fora do Claude
 const fora=!!document.querySelector('link[rel=manifest]');
 if(fora){
