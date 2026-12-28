@@ -1,15 +1,17 @@
 {
 const $=i=>document.getElementById(i),N=MODULOS.length,K='nanifa-formacao-2026';
-// Registo central: com endereço definido no index.html, cada treinador entra com um código e o resultado segue para o coordenador
+// Registo central: com endereço definido no index.html, cada treinador entra com nome e email e o resultado segue para a coordenação.
+// O código de acesso é gerado de novo sempre que a app abre e acompanha cada entrega
 const API=document.querySelector('meta[name=registo]')?.content||'';
+const CODIGO=(()=>{const a='ACDEFGHJKLMNPQRTUVWXY34679',x=[...crypto.getRandomValues(new Uint32Array(6))].map(n=>a[n%a.length]).join('');return x.slice(0,3)+'-'+x.slice(3)})();let dentro=false;
 async function pede(o){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);try{const x=await(await fetch(API,{method:'POST',body:JSON.stringify(o),signal:c.signal})).json();if(x.erro=='servidor')throw 0;return x}finally{clearTimeout(t)}}
 // O que está na folha do clube manda sobre o que está no aparelho
 function recebe(x){S.nome=x.nome;const e=x.entregas||{};S.ent={};S.best={};TESTES.forEach((t,m)=>{if(e[m]){S.ent[m]=1;S.best[m]=e[m].certas;S.r[m]=Object.fromEntries(e[m].respostas.map((v,i)=>[i,v]))}});S.fim=total()==N?S.fim||new Date().toLocaleDateString('pt-PT'):'';save()}
-async function entrar(cod){const x=await pede({acao:'entrar',codigo:cod});if(x.erro)return false;const c=cod.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c!=S.cod){S.r={};S.fim=''}S.cod=c;recebe(x);return true}
+async function entrar(nome,mail){const x=await pede({acao:'entrar',nome,email:mail,codigo:CODIGO});if(x.erro)return x.erro;const e=mail.trim().toLowerCase();if(e!=S.mail){S.r={};S.fim=''}S.mail=e;dentro=true;recebe(x);return ''}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const li=a=>'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>';
 // Estado: r = respostas por módulo, ent = testes entregues, best = respostas certas no teste entregue, fim = data de conclusão
-let S={nome:'',esc:'petizes',r:{},t:{},best:{},ent:{},fim:'',cod:''};
+let S={nome:'',esc:'petizes',r:{},t:{},best:{},ent:{},fim:'',mail:''};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const passa=m=>Math.ceil(TESTES[m].length*.8),feito=m=>!!S.ent[m],aprov=m=>feito(m)&&S.best[m]>=passa(m),total=()=>MODULOS.filter((_,m)=>feito(m)).length;
 const opts=(o,s)=>o.map(([v,t])=>`<option value="${v}"${v==s?' selected':''}>${t}</option>`).join('');
@@ -28,29 +30,29 @@ function ordem(m,q,n){const a=[...Array(n).keys()];let h=(m+1)*7919+(q+1)*104729
 function pergunta(m,q){const [t,o,e]=TESTES[m][q],r=(S.r[m]||{})[q],d=feito(m);
  return `<fieldset class="q" id="q${q}"><legend>${q+1}. ${t}</legend>${ordem(m,q,o.length).map(i=>`<button data-q="${q}" data-o="${i}" aria-pressed="${i===r}"${d?' disabled':''} class="${d?(i==0?'r':i===r?'x':''):i===r?'s':''}">${o[i]}</button>`).join('')}${d?`<p>${r===0?'<b>Certo.</b> ':'<b class="n">Errado.</b> '}${e}</p>`:''}</fieldset>`}
 function resultado(m){const n=TESTES[m].length,k=Object.keys(S.r[m]||{}).length;
- if(!feito(m)&&API&&!S.cod)return '<p>Para fazer o teste, indique primeiro o seu código.</p><div class="acts"><a class="btn" href="#inicio" data-cod>Indicar o código</a></div>';
+ if(!feito(m)&&API&&!dentro)return '<p>Para fazer o teste, entre primeiro com o seu nome e email.</p><div class="acts"><a class="btn" href="#inicio">Entrar</a></div>';
  if(!feito(m))return `<p>${k} de ${n} respondidas. Depois de entregar, não pode alterar nem repetir.</p><div class="acts"><button class="btn" id="entregar"${k<n?' disabled':''}>Entregar teste</button></div><p id="aviso" role="alert"></p>`;
  const p=MODULOS.findIndex((_,x)=>!feito(x)),prox=p<0?'<a class="btn" href="#conclusao">Ver comprovativo</a>':`<a class="btn" href="#modulo-${p+1}">Seguir para o módulo ${p+1}</a>`;
- return `<h3 id="nota" tabindex="-1">${S.best[m]} de ${n} certas. ${aprov(m)?'Aprovado neste módulo.':'Abaixo dos 80% pedidos.'}</h3>${aprov(m)?'':'<p>Reveja as explicações acima. O resultado fica registado no comprovativo.</p>'}${API?'<p>O resultado foi registado e enviado ao coordenador.</p>':''}<div class="acts">${prox}</div>`}
+ return `<h3 id="nota" tabindex="-1">${S.best[m]} de ${n} certas. ${aprov(m)?'Aprovado neste módulo.':'Abaixo dos 80% pedidos.'}</h3>${aprov(m)?'':'<p>Reveja as explicações acima. O resultado fica registado no comprovativo.</p>'}${API?'<p>O resultado foi registado e enviado à coordenação.</p>':''}<div class="acts">${prox}</div>`}
 let atual=-1;
 function teste(m){$('teste-w').innerHTML=`<div><h2>${m==8?'O que faria?':'Teste do módulo'}</h2>${feito(m)?'<p>Teste entregue.</p>':'<p style="margin-top:8px"><b>Só há uma tentativa.</b> Escolha uma resposta em cada pergunta. Pode mudá-la até entregar.</p>'}</div>`+TESTES[m].map((_,q)=>pergunta(m,q)).join('')+`<div class="res" id="res" aria-live="polite">${resultado(m)}</div>`}
 $('teste').addEventListener('click',async ev=>{const b=ev.target.closest('button'),m=atual;if(!b||feito(m))return;
  if(b.id=='entregar'){if(Object.keys(S.r[m]||{}).length<TESTES[m].length)return;
   if(API){if(b.dataset.a)return;b.dataset.a=1;b.disabled=true;b.textContent='A entregar…';$('aviso').textContent='';$('teste-w').inert=true;
-   try{const x=await pede({acao:'entregar',codigo:S.cod,modulo:m,respostas:TESTES[m].map((_,i)=>S.r[m][i])});
+   try{const x=await pede({acao:'entregar',email:S.mail,codigo:CODIGO,modulo:m,respostas:TESTES[m].map((_,i)=>S.r[m][i])});
     if(!x.entregas)throw 0;recebe(x)}
    catch(e){$('teste-w').inert=false;if(atual==m){$('res').innerHTML=resultado(m);$('aviso').textContent='Não foi possível entregar. As respostas estão guardadas: verifique a internet e tente outra vez.'}return}
    $('teste-w').inert=false;home();if(atual==m){teste(m);$('nota')?.focus()}return}
   S.ent[m]=1;S.best[m]=Object.values(S.r[m]).filter(x=>x===0).length;if(total()==N&&!S.fim)S.fim=new Date().toLocaleDateString('pt-PT');
   save();teste(m);home();$('nota').focus();return}
- if(API&&!S.cod){$('res').scrollIntoView({block:'center'});return}
+ if(API&&!dentro){$('res').scrollIntoView({block:'center'});return}
  const q=+b.dataset.q,o=+b.dataset.o;(S.r[m]=S.r[m]||{})[q]=o;save();$('q'+q).outerHTML=pergunta(m,q);$('q'+q).querySelector(`[data-o="${o}"]`).focus({preventScroll:true});$('res').innerHTML=resultado(m)});
 
 function conclusao(){const n=total(),nome=S.nome.trim()||'(falta indicar o nome)',e=ESCALOES[S.esc].n;
  const ab=MODULOS.map((_,m)=>m).filter(m=>feito(m)&&!aprov(m)).map(m=>m+1),cert=MODULOS.reduce((s,_,m)=>s+(feito(m)?S.best[m]:0),0),tot=TESTES.flat().length;
  $('c-estado').textContent=n==N?'Fez os nove testes.':'Faltam '+(N-n)+' módulos para concluir.';
  $('c-nome').textContent=nome;$('c-txt').textContent=n==N?'Concluiu a formação de treinadores da NANI FA, baseada no Documento Orientador Técnico 2026/2027, em '+S.fim+'. Acertou '+cert+' de '+tot+' perguntas.'+(ab.length?' Ficou abaixo dos 80% em: módulo '+ab.join(', ')+'.':' Aprovado em todos os módulos.'):'Formação em curso: '+n+' de '+N+' módulos concluídos.';
- $('c-res').textContent='Formação de treinadores NANI FA 2026/2027\nTreinador: '+nome+'\nEscalão: '+e+'\n'+(n==N?'Concluída em '+S.fim+'\nTotal: '+cert+' de '+tot+' respostas certas':'Em curso, '+n+' de '+N+' módulos')+'\n\n'+MODULOS.map((x,m)=>(m+1)+'. '+x[1]+': '+(!feito(m)?'por fazer':S.best[m]+' de '+TESTES[m].length+(aprov(m)?'':' (abaixo de 80%)'))).join('\n')}
+ $('c-res').textContent='Formação de treinadores NANI FA 2026/2027\nTreinador: '+nome+(API?'\nEmail: '+S.mail+'\nCódigo de acesso: '+CODIGO:'')+'\nEscalão: '+e+'\n'+(n==N?'Concluída em '+S.fim+'\nTotal: '+cert+' de '+tot+' respostas certas':'Em curso, '+n+' de '+N+' módulos')+'\n\n'+MODULOS.map((x,m)=>(m+1)+'. '+x[1]+': '+(!feito(m)?'por fazer':S.best[m]+' de '+TESTES[m].length+(aprov(m)?'':' (abaixo de 80%)'))).join('\n')}
 
 // Peças interativas
 const W={
@@ -88,16 +90,18 @@ function rota(ini){let h=location.hash.slice(1);if(!$('v-'+h))h='inicio';
  const m=/^modulo-(\d)$/.exec(h);atual=m?m[1]-1:-1;$('teste').hidden=!m;if(m)teste(atual);if(h=='conclusao')conclusao();home();$('n-m').toggleAttribute('aria-current',h!='conclusao');$('n-c').toggleAttribute('aria-current',h=='conclusao');
  if(ini!==true){scrollTo(0,0);$('v-'+h).querySelector('h1').focus({preventScroll:true})}}
 addEventListener('hashchange',rota);
-if(API){$('nome').closest('div').hidden=true;$('codigo-d').hidden=false;$('passo3').textContent='O resultado de cada teste segue logo para o coordenador. No fim, pode guardar o comprovativo.';$('c-nota').textContent='Os resultados ficam registados na academia e são enviados ao coordenador.';
- $('envia').remove();
- $('codigo-f').onsubmit=async ev=>{ev.preventDefault();const c=$('codigo').value.trim();if(!c)return;$('codigo-b').disabled=true;$('codigo-m').textContent='A verificar…';
-  try{const ok=await entrar(c);$('codigo').value='';mostraCod(ok?'':'Código não encontrado. Confirme com a coordenação.')}catch(e){mostraCod('Sem ligação ao registo. Tente outra vez.')}$('codigo-b').disabled=false;home()}}
-function mostraCod(erro){if(!API)return;$('codigo-m').textContent=erro||(S.cod?'Entrou como '+S.nome+'.':'Peça o código à coordenação. É pessoal.')}
+if(API){$('entrada').hidden=false;$('v-inicio').querySelector('.setup>div').hidden=true;$('e-cod').textContent=CODIGO;$('passo1').hidden=false;$('passo3').textContent='O resultado de cada teste segue logo para a coordenação. No fim, pode guardar o comprovativo.';$('c-nota').textContent='Os resultados ficam registados na academia e são enviados à coordenação.';$('envia').remove();
+ const ERRO={nome:'Escreva o primeiro e o último nome.',email:'Confirme o email.','outro-nome':'Este email já está registado com outro nome. Escreva o nome como da primeira vez ou fale com a coordenação.','outro-email':'Este nome já está registado com outro email. Use o mesmo email da primeira vez ou fale com a coordenação.'};
+ $('e-form').onsubmit=async ev=>{ev.preventDefault();$('e-b').disabled=true;$('e-m').textContent='A entrar…';let t='';
+  try{const x=await entrar($('e-nome').value,$('e-mail').value);t=x?ERRO[x]||'Não foi possível entrar. Tente outra vez.':''}catch(e){t='Sem ligação ao registo. Verifique a internet e tente outra vez.'}
+  $('e-b').disabled=false;mostra(t);home()};
+ $('e-sair').onclick=()=>{dentro=false;mostra();$('e-nome').focus()}}
+function mostra(t){if(!API)return;$('e-form').hidden=dentro;$('e-ok').hidden=!dentro;$('e-quem').textContent=S.nome;$('e-m').textContent=t||''}
 $('nome').oninput=()=>{S.nome=$('nome').value;save()};
 $('meu').onchange=()=>{S.esc=$('meu').value;save();pecas()};
 document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-copy]');if(!b)return;const el=$(b.dataset.copy),t=b.dataset.t=b.dataset.t||b.textContent;
  try{await navigator.clipboard.writeText(el.textContent);b.textContent='Copiado'}catch(e){getSelection().selectAllChildren(el);b.textContent='Texto selecionado, copie-o'}setTimeout(()=>b.textContent=t,2500)});
-function start(d){try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}if(d&&d.S)Object.assign(S,d.S);if(!ESCALOES[S.esc])S.esc='petizes';S.ent=S.ent||{};TESTES.forEach((t,m)=>{if(S.best[m]!==undefined&&!S.ent[m]){const r=Object.values(S.r[m]||{});if(r.length==t.length){S.ent[m]=1;S.best[m]=r.filter(x=>x===0).length}else delete S.best[m]}});if(total()<N)S.fim='';$('nome').value=S.nome;$('meu').innerHTML=eOpts(S.esc);pecas();mostraCod();rota(true);if(API&&S.cod)entrar(S.cod).then(ok=>{if(!ok){S.cod='';S.ent={};S.best={};S.r={};save()}mostraCod();rota(true)}).catch(()=>{})}
+function start(d){try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}if(d&&d.S)Object.assign(S,d.S);if(!ESCALOES[S.esc])S.esc='petizes';S.ent=S.ent||{};TESTES.forEach((t,m)=>{if(S.best[m]!==undefined&&!S.ent[m]){const r=Object.values(S.r[m]||{});if(r.length==t.length){S.ent[m]=1;S.best[m]=r.filter(x=>x===0).length}else delete S.best[m]}});if(total()<N)S.fim='';$('nome').value=S.nome;$('meu').innerHTML=eOpts(S.esc);pecas();if(API){$('e-nome').value=S.nome;$('e-mail').value=S.mail||''}mostra();rota(true)}
 // Partilha e instalação: só na app fora do Claude
 const fora=!!document.querySelector('link[rel=manifest]');
 if(fora){
