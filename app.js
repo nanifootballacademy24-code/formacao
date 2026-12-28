@@ -2,16 +2,16 @@
 const $=i=>document.getElementById(i),N=MODULOS.length,K='nanifa-formacao-2026';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const li=a=>'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>';
-// Estado: r = respostas por módulo, best = melhor resultado, fim = data de conclusão
-let S={nome:'',esc:'petizes',r:{},t:{},best:{},fim:''};
+// Estado: r = respostas por módulo, ent = testes entregues, best = respostas certas no teste entregue, fim = data de conclusão
+let S={nome:'',esc:'petizes',r:{},t:{},best:{},ent:{},fim:''};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
-const passa=m=>Math.ceil(TESTES[m].length*.8),feito=m=>(S.best[m]||0)>=passa(m),total=()=>MODULOS.filter((_,m)=>feito(m)).length;
+const passa=m=>Math.ceil(TESTES[m].length*.8),feito=m=>!!S.ent[m],aprov=m=>feito(m)&&S.best[m]>=passa(m),total=()=>MODULOS.filter((_,m)=>feito(m)).length;
 const opts=(o,s)=>o.map(([v,t])=>`<option value="${v}"${v==s?' selected':''}>${t}</option>`).join('');
 const eOpts=(s,f=()=>1)=>opts(Object.entries(ESCALOES).filter(([,e])=>f(e)).map(([k,e])=>[k,e.n]),s);
 
 function home(){
  $('equipa').querySelectorAll('a').forEach(a=>a.remove());
- $('equipa').insertAdjacentHTML('beforeend',MODULOS.map(([c,,,x,y],m)=>`<a href="#modulo-${m+1}" class="${feito(m)?'ok':''}" style="left:${x}%;top:${y}%"><b>${m+1}</b>${c}${feito(m)?'<br>concluído':''}</a>`).join(''));
+ $('equipa').insertAdjacentHTML('beforeend',MODULOS.map(([c,,,x,y],m)=>`<a href="#modulo-${m+1}" class="${feito(m)?'ok':''}" style="left:${x}%;top:${y}%"><b>${m+1}</b>${c}${feito(m)?'<br>'+S.best[m]+' de '+TESTES[m].length:''}</a>`).join(''));
  const n=total(),p=MODULOS.findIndex((_,m)=>!feito(m));
  $('barra').style.width=n/N*100+'%';$('estado').textContent=n+' de '+N+' módulos concluídos';$('topo').textContent=n+' de '+N+' concluídos';
  $('seguir').textContent=n==N?'Ver comprovativo':n||Object.keys(S.r).length?'Continuar no módulo '+(p+1):'Começar';$('seguir').href=n==N?'#conclusao':'#modulo-'+(p+1);
@@ -19,23 +19,25 @@ function home(){
 
 // Ordem das opções: fixa em cada tentativa, diferente na seguinte
 function ordem(m,q,n){const a=[...Array(n).keys()];let h=(m+1)*7919+(q+1)*104729+(S.t[m]||0)*1299709;for(let i=n-1;i>0;i--){h=(h*1103515245+12345)%2147483648;const j=Math.floor(h/65536)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-function pergunta(m,q){const [t,o,e]=TESTES[m][q],r=(S.r[m]||{})[q],d=r!==undefined;
- return `<fieldset class="q" id="q${q}"><legend>${q+1}. ${t}</legend>${ordem(m,q,o.length).map(i=>`<button data-q="${q}" data-o="${i}"${d?' disabled':''} class="${d&&i==0?'r':d&&i==r?'x':''}">${o[i]}</button>`).join('')}<p aria-live="polite">${d?(r==0?'<b>Certo.</b> ':'<b class="n">Não é esta.</b> ')+e:''}</p></fieldset>`}
-function resultado(m){const r=S.r[m]||{},n=TESTES[m].length,k=Object.keys(r).length;if(k<n)return `<p>${k} de ${n} respondidas. Conclui com ${passa(m)} certas.</p>`;
- const c=Object.values(r).filter(x=>x==0).length,ok=c>=passa(m),prox=total()==N?'<a class="btn" href="#conclusao">Ver comprovativo</a>':m+1<N?`<a class="btn" href="#modulo-${m+2}">Seguir para o módulo ${m+2}</a>`:'<a class="btn" href="#inicio">Ver módulos em falta</a>';
- return `<h3>${c} de ${n} certas. ${ok?'Módulo concluído.':'Precisa de '+passa(m)+' para concluir.'}</h3><div class="acts">${ok||feito(m)?prox:''}<button class="btn l" data-rep>Repetir o teste</button></div>`}
+function pergunta(m,q){const [t,o,e]=TESTES[m][q],r=(S.r[m]||{})[q],d=feito(m);
+ return `<fieldset class="q" id="q${q}"><legend>${q+1}. ${t}</legend>${ordem(m,q,o.length).map(i=>`<button data-q="${q}" data-o="${i}" aria-pressed="${i===r}"${d?' disabled':''} class="${d?(i==0?'r':i===r?'x':''):i===r?'s':''}">${o[i]}</button>`).join('')}${d?`<p>${r===0?'<b>Certo.</b> ':'<b class="n">Errado.</b> '}${e}</p>`:''}</fieldset>`}
+function resultado(m){const n=TESTES[m].length,k=Object.keys(S.r[m]||{}).length;
+ if(!feito(m))return `<p>${k} de ${n} respondidas. Depois de entregar, não pode alterar nem repetir.</p><div class="acts"><button class="btn" id="entregar"${k<n?' disabled':''}>Entregar teste</button></div>`;
+ const p=MODULOS.findIndex((_,x)=>!feito(x)),prox=p<0?'<a class="btn" href="#conclusao">Ver comprovativo</a>':`<a class="btn" href="#modulo-${p+1}">Seguir para o módulo ${p+1}</a>`;
+ return `<h3 id="nota" tabindex="-1">${S.best[m]} de ${n} certas. ${aprov(m)?'Aprovado neste módulo.':'Abaixo dos 80% pedidos.'}</h3>${aprov(m)?'':'<p>Reveja as explicações acima. O resultado fica registado no comprovativo.</p>'}<div class="acts">${prox}</div>`}
 let atual=-1;
-function teste(m){$('teste-w').innerHTML=`<h2>${m==8?'O que faria?':'Teste do módulo'}</h2>`+TESTES[m].map((_,q)=>pergunta(m,q)).join('')+`<div class="res" id="res" aria-live="polite">${resultado(m)}</div>`}
-$('teste').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const m=atual;
- if('rep' in b.dataset){S.r[m]={};S.t[m]=(S.t[m]||0)+1;save();teste(m);$('teste').scrollIntoView();$('teste').querySelector('.q button').focus({preventScroll:true});return}
- const q=+b.dataset.q;(S.r[m]=S.r[m]||{})[q]=+b.dataset.o;
- if(Object.keys(S.r[m]).length==TESTES[m].length){S.best[m]=Math.max(S.best[m]||0,Object.values(S.r[m]).filter(x=>x==0).length);if(total()==N&&!S.fim){const d=new Date();S.fim=d.toLocaleDateString('pt-PT')}}
- save();$('q'+q).outerHTML=pergunta(m,q);$('res').innerHTML=resultado(m);home()});
+function teste(m){$('teste-w').innerHTML=`<div><h2>${m==8?'O que faria?':'Teste do módulo'}</h2>${feito(m)?'<p>Teste entregue.</p>':'<p style="margin-top:8px"><b>Só há uma tentativa.</b> Escolha uma resposta em cada pergunta. Pode mudá-la até entregar.</p>'}</div>`+TESTES[m].map((_,q)=>pergunta(m,q)).join('')+`<div class="res" id="res" aria-live="polite">${resultado(m)}</div>`}
+$('teste').addEventListener('click',ev=>{const b=ev.target.closest('button'),m=atual;if(!b||feito(m))return;
+ if(b.id=='entregar'){if(Object.keys(S.r[m]||{}).length<TESTES[m].length)return;
+  S.ent[m]=1;S.best[m]=Object.values(S.r[m]).filter(x=>x===0).length;if(total()==N&&!S.fim)S.fim=new Date().toLocaleDateString('pt-PT');
+  save();teste(m);home();$('nota').focus();return}
+ const q=+b.dataset.q,o=+b.dataset.o;(S.r[m]=S.r[m]||{})[q]=o;save();$('q'+q).outerHTML=pergunta(m,q);$('q'+q).querySelector(`[data-o="${o}"]`).focus({preventScroll:true});$('res').innerHTML=resultado(m)});
 
 function conclusao(){const n=total(),nome=S.nome.trim()||'(falta indicar o nome)',e=ESCALOES[S.esc].n;
- $('c-estado').textContent=n==N?'Concluiu os nove módulos.':'Faltam '+(N-n)+' módulos para concluir.';
- $('c-nome').textContent=nome;$('c-txt').textContent=n==N?'Concluiu a formação de treinadores da NANI FA, baseada no Documento Orientador Técnico 2026/2027, em '+S.fim+'.':'Formação em curso: '+n+' de '+N+' módulos concluídos.';
- $('c-res').textContent='Formação de treinadores NANI FA 2026/2027\nTreinador: '+nome+'\nEscalão: '+e+'\n'+(n==N?'Concluída em '+S.fim:'Em curso, '+n+' de '+N+' módulos')+'\n\n'+MODULOS.map((x,m)=>(m+1)+'. '+x[1]+': '+(S.best[m]===undefined?'por fazer':S.best[m]+' de '+TESTES[m].length)).join('\n')}
+ const ab=MODULOS.map((_,m)=>m).filter(m=>feito(m)&&!aprov(m)).map(m=>m+1),cert=MODULOS.reduce((s,_,m)=>s+(feito(m)?S.best[m]:0),0),tot=TESTES.flat().length;
+ $('c-estado').textContent=n==N?'Fez os nove testes.':'Faltam '+(N-n)+' módulos para concluir.';
+ $('c-nome').textContent=nome;$('c-txt').textContent=n==N?'Concluiu a formação de treinadores da NANI FA, baseada no Documento Orientador Técnico 2026/2027, em '+S.fim+'. Acertou '+cert+' de '+tot+' perguntas.'+(ab.length?' Ficou abaixo dos 80% em: módulo '+ab.join(', ')+'.':' Aprovado em todos os módulos.'):'Formação em curso: '+n+' de '+N+' módulos concluídos.';
+ $('c-res').textContent='Formação de treinadores NANI FA 2026/2027\nTreinador: '+nome+'\nEscalão: '+e+'\n'+(n==N?'Concluída em '+S.fim+'\nTotal: '+cert+' de '+tot+' respostas certas':'Em curso, '+n+' de '+N+' módulos')+'\n\n'+MODULOS.map((x,m)=>(m+1)+'. '+x[1]+': '+(!feito(m)?'por fazer':S.best[m]+' de '+TESTES[m].length+(aprov(m)?'':' (abaixo de 80%)'))).join('\n')}
 
 // Peças interativas
 const W={
@@ -77,7 +79,7 @@ $('nome').oninput=()=>{S.nome=$('nome').value;save()};
 $('meu').onchange=()=>{S.esc=$('meu').value;save();pecas()};
 document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-copy]');if(!b)return;const el=$(b.dataset.copy),t=b.dataset.t=b.dataset.t||b.textContent;
  try{await navigator.clipboard.writeText(el.textContent);b.textContent='Copiado'}catch(e){getSelection().selectAllChildren(el);b.textContent='Texto selecionado, copie-o'}setTimeout(()=>b.textContent=t,2500)});
-function start(d){try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}if(d&&d.S)Object.assign(S,d.S);if(!ESCALOES[S.esc])S.esc='petizes';$('nome').value=S.nome;$('meu').innerHTML=eOpts(S.esc);pecas();rota(true)}
+function start(d){try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}if(d&&d.S)Object.assign(S,d.S);if(!ESCALOES[S.esc])S.esc='petizes';S.ent=S.ent||{};TESTES.forEach((t,m)=>{if(S.best[m]!==undefined&&!S.ent[m]){const r=Object.values(S.r[m]||{});if(r.length==t.length){S.ent[m]=1;S.best[m]=r.filter(x=>x===0).length}else delete S.best[m]}});if(total()<N)S.fim='';$('nome').value=S.nome;$('meu').innerHTML=eOpts(S.esc);pecas();rota(true)}
 // Partilha e instalação: só na app fora do Claude
 const fora=!!document.querySelector('link[rel=manifest]');
 if(fora){
